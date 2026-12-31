@@ -644,7 +644,7 @@ async function VipExtime(ID) {
             if (!t) { notifyMsg.push('🔴 未开通会员'); }
             else { if (t < 1e12) t *= 1000; const d = new Date(t); let str = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; notifyMsg.push(`🎟️ 会员到期: ${str}`); }
         } catch (e) { }
-    }).catch(err => { $.log(`    > 会员信息请求失败: ${err.message}`); });
+    });
 }
 
 // 任务执行函数，返回是否成功
@@ -976,7 +976,7 @@ function sec(t, e) {
 function Env(name) {
     const isLoon = typeof $loon !== "undefined", isSurge = typeof $httpClient !== "undefined" && !isLoon, isQX = typeof $task !== "undefined";
     const http = { get: o => send(o, 'GET'), post: o => send(o, 'POST') };
-    const send = (o, m) => new Promise((r, j) => { let done=false; const timer=setTimeout(()=>{ if(!done){done=true; j(new Error('request timeout 10s: '+o.url.split('?')[0]))} }, 10000); const ok=v=>{if(!done){done=true;clearTimeout(timer);r(v)}}; const ng=e=>{if(!done){done=true;clearTimeout(timer);j(e)}}; const opt = isQX ? o : { url: o.url, headers: o.headers, body: o.body, timeout: 10 }; if (isQX) { opt.method = m; $task.fetch(opt).then(res => { res.body = res.body; ok(res) }).catch(ng) } else { const c = m === 'POST' ? $httpClient.post : $httpClient.get; c(opt, (e, res, b) => { if (e) ng(e); else { res.body = b; ok(res) } }) } });
+    const send = (o, m) => new Promise((r, j) => { const opt = isQX ? o : { url: o.url, headers: o.headers, body: o.body }; if (isQX) { opt.method = m; $task.fetch(opt).then(res => { res.body = res.body; r(res) }).catch(j) } else { const c = m === 'POST' ? $httpClient.post : $httpClient.get; c(opt, (e, res, b) => { if (e) j(e); else { res.body = b; r(res) } }) } });
     const setdata = (v, k) => { if (isQX) return $prefs.setValueForKey(v, k); return $persistentStore.write(v, k) };
     const getdata = k => { if (isQX) return $prefs.valueForKey(k); return $persistentStore.read(k) };
     const setval = setdata;
