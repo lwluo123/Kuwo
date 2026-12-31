@@ -50,6 +50,9 @@ hostname = *.kuwo.cn
 const $ = new Env('酷我音乐');
 // 通知和日志设置
 let tz = $.getval('tz') || '1'; // 通知设置：0关闭通知，1开启通知
+// 插件参数：每次通知开关（bb 版同款）
+let NOTIFY_EACH = true;
+try{ const a=JSON.parse(typeof $argument!=='undefined'?$argument:'{}'); if(a.notify!==undefined) NOTIFY_EACH = (a.notify===true||a.notify==='true'||a.notify===1); }catch(e){}
 const logs = 0; // 日志设置：0关闭日志，1开启日志
 const notify = $.isNode() ? require('./sendNotify') : '';
 let notifyMsg = []; // 声明 notifyMsg 数组，用于存储任务信息
@@ -153,12 +156,16 @@ const kw_headers = {
             if(new Date().getHours()===23) sendDailySummary(st);
         }catch(e){$.log(`汇总记录失败: ${e.message}`)}
 
-        // 每个账号完成任务后立即发送通知
-        const message = notifyMsg.join("\n"); // 将通知内容合并为一个字符串
-        if ($.isNode()) {
-            await notify.sendNotify(`${$.name}`, message);
+        // 每个账号完成任务后立即发送通知（开关关闭时仅23点汇总）
+        if (NOTIFY_EACH) {
+            const message = notifyMsg.join("\n");
+            if ($.isNode()) {
+                await notify.sendNotify(`${$.name}`, message);
+            } else {
+                $.msg(`${$.name}`, '', message);
+            }
         } else {
-            $.msg(`${$.name}`, '', message);
+            $.log('📝 静默模式，跳过通知（23点汇总）');
         }
     }
 })().catch((e) => $.logErr(e))
