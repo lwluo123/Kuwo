@@ -50,17 +50,9 @@ hostname = *.kuwo.cn
 const $ = new Env('酷我音乐');
 // 通知和日志设置
 let tz = $.getval('tz') || '1'; // 通知设置：0关闭通知，1开启通知
-// 插件参数：每次通知开关（bb 版同款）
-let NOTIFY_EACH = true;
-try{ const a=JSON.parse(typeof $argument!=='undefined'?$argument:'{}'); if(a.notify!==undefined) NOTIFY_EACH = (a.notify===true||a.notify==='true'||a.notify===1); }catch(e){}
 const logs = 0; // 日志设置：0关闭日志，1开启日志
 const notify = $.isNode() ? require('./sendNotify') : '';
 let notifyMsg = []; // 声明 notifyMsg 数组，用于存储任务信息
-// 每日汇总（移植自 bb 版 KuWoTask）
-const STATS_KEY = "kuwo_daily_stats";
-function getDailyStats(){const today=new Date().toISOString().slice(0,10);let st={};try{st=JSON.parse($.getval(STATS_KEY)||"{}")}catch(e){st={}}if(st.date!==today)st={date:today,runCount:0,accounts:{}};return st}
-function saveDailyStats(st){$.setval(JSON.stringify(st),STATS_KEY)}
-function sendDailySummary(st){let lines=[`📊 今日汇总 (${st.date})`,`🔄 运行次数: ${st.runCount}`,'───────────'];let total=0;for(let id in st.accounts){const a=st.accounts[id];lines.push(`👤 ${a.name}`);lines.push(`   💰 积分: ${a.score}`);lines.push(`   📈 今日获得: +${a.goldEarned} 金币`);total+=a.goldEarned}lines.push('───────────');lines.push(`💎 总计获得: ${total} 金币`);$.msg("酷我音乐","📈 每日汇总",lines.join("\n"))}
 const Clear = $.getval("Clear") || 0;
 // 检查是否在 Node.js 环境中
 const isNode = typeof process !== "undefined" && process.env;
@@ -142,30 +134,14 @@ const kw_headers = {
             return;
         }
 
-        const statsBefore = ($.asset && $.asset.data) ? ($.asset.data.remainScore||0) : null;
         await executeTasks(ID, displayName);
-        // 记录每日汇总数据
-        try{
-            const st=getDailyStats(); st.runCount++;
-            if(!st.accounts[ID]) st.accounts[ID]={name:displayName,score:0,goldEarned:0,firstScore:null};
-            const cur=($.asset&&$.asset.data)?($.asset.data.remainScore||0):st.accounts[ID].score;
-            if(st.accounts[ID].firstScore===null) st.accounts[ID].firstScore=cur;
-            st.accounts[ID].name=displayName; st.accounts[ID].score=cur;
-            st.accounts[ID].goldEarned=Math.max(0,cur-st.accounts[ID].firstScore);
-            saveDailyStats(st);
-            if(new Date().getHours()===23) sendDailySummary(st);
-        }catch(e){$.log(`汇总记录失败: ${e.message}`)}
 
-        // 每个账号完成任务后立即发送通知（开关关闭时仅23点汇总）
-        if (NOTIFY_EACH) {
-            const message = notifyMsg.join("\n");
-            if ($.isNode()) {
-                await notify.sendNotify(`${$.name}`, message);
-            } else {
-                $.msg(`${$.name}`, '', message);
-            }
+        // 每个账号完成任务后立即发送通知
+        const message = notifyMsg.join("\n"); // 将通知内容合并为一个字符串
+        if ($.isNode()) {
+            await notify.sendNotify(`${$.name}`, message);
         } else {
-            $.log('📝 静默模式，跳过通知（23点汇总）');
+            $.msg(`${$.name}`, '', message);
         }
     }
 })().catch((e) => $.logErr(e))

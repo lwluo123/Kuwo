@@ -7,12 +7,11 @@
 
 [Argument]
 getcookie = switch,false,tag=获取Cookies,desc=开启后网页登录酷我抓取Cookie，抓到后关闭
-notify = switch,true,tag=每次通知,desc=关闭后仅在23点发送每日汇总通知
 
 [Script]
-cron "*/12 7-23 * * *" script-path=https://raw.githubusercontent.com/lwluo123/kuwo/main/kuwo.js, timeout=300, tag=酷我音乐签到(大圣版), argument=[{getcookie},{notify}]
+cron "*/12 7-23 * * *" script-path=https://raw.githubusercontent.com/lwluo123/kuwo/main/kuwo.js, timeout=300, tag=酷我音乐签到(大圣版), argument=[{getcookie}]
 
-http-request ^https?:\/\/.*\/(newh5app\/singers\/0\?|openapi\/v1\/www\/search\/searchKey\?) script-path=https://raw.githubusercontent.com/lwluo123/kuwo/main/kuwo_Cookies.js, requires-body=true, timeout=60, tag=酷我获取Cookies, argument=[{getcookie},{notify}]
+http-request ^https?:\/\/.*\/(newh5app\/singers\/0\?|openapi\/v1\/www\/search\/searchKey\?) script-path=https://raw.githubusercontent.com/lwluo123/kuwo/main/kuwo_Cookies.js, requires-body=true, timeout=60, tag=酷我获取Cookies, argument=[{getcookie}]
 
 [MITM]
 hostname = *.kuwo.cn
